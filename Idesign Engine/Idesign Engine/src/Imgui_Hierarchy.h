@@ -486,6 +486,27 @@ static bool IsAncestorOf(const std::string& ancestorGUID, const std::string& ent
     return false;
 }
 
+// Sorts GUIDs by HierarchyComponent::sortIndex.
+// Reads every sortIndex once (the old std::sort did two GUID->entity hash lookups per comparison, every frame)
+// and is stable, so entities that share a sortIndex keep a consistent order between frames.
+inline void SortGUIDsBySortIndex(std::vector<std::string>& guids)
+{
+    std::vector<std::pair<int, std::string>> keyed;
+    keyed.reserve(guids.size());
+    for (std::string& g : guids)
+    {
+        Entity e = ecsInterface.GetEntityByGUID(g);
+        const int key = ecsInterface.IsEntityValid(e)
+            ? ecsInterface.GetComponent<HierarchyComponent>(e).sortIndex
+            : 0x7fffffff;
+        keyed.emplace_back(key, std::move(g));
+    }
+    std::stable_sort(keyed.begin(), keyed.end(),
+        [](const std::pair<int, std::string>& a, const std::pair<int, std::string>& b) { return a.first < b.first; });
+    for (size_t i = 0; i < keyed.size(); ++i)
+        guids[i] = std::move(keyed[i].second);
+}
+
 void DrawEntityHierarchy(const std::string& guid, Entity& selectedEntity, bool& isPropertiesWindowOpen)
 {
     Entity entity = ecsInterface.GetEntityByGUID(guid);
@@ -495,6 +516,9 @@ void DrawEntityHierarchy(const std::string& guid, Entity& selectedEntity, bool& 
     std::string entityName = ecsInterface.GetEntityName(entity);
     if (entityName.empty()) entityName = "Entity " + std::to_string(entity);
     std::string label = entityName + "##" + guid;
+    // Built on the stack: this used to be two heap-allocated string concatenations per row, per frame
+    char popupId[192];
+    snprintf(popupId, sizeof(popupId), "EntityContextMenu##%s", guid.c_str());
 
     bool hasChildren = !hierarchy.childrenGUIDs.empty();
 
@@ -517,11 +541,11 @@ void DrawEntityHierarchy(const std::string& guid, Entity& selectedEntity, bool& 
        // Right-click context menu
     if (ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
     {
-        ImGui::OpenPopup(("EntityContextMenu##" + guid).c_str());
+        ImGui::OpenPopup(popupId);
         selectedEntity = entity;  // Also select the entity on right-click
     }
 
-    if (ImGui::BeginPopup(("EntityContextMenu##" + guid).c_str()))
+    if (ImGui::BeginPopup(popupId))
     {
         ImGui::Text("Entity: %s", entityName.c_str());
         ImGui::Separator();
@@ -806,14 +830,9 @@ void DrawEntityHierarchy(const std::string& guid, Entity& selectedEntity, bool& 
     // Recursively draw children, sorted by sortIndex
     if (hasChildren && open)
     {
+        // Copy (drag-drop below may reparent while we iterate), then sort by sortIndex
         std::vector<std::string> sortedChildren = hierarchy.childrenGUIDs;
-        std::sort(sortedChildren.begin(), sortedChildren.end(), [](const std::string& a, const std::string& b) {
-            Entity ea = ecsInterface.GetEntityByGUID(a);
-            Entity eb = ecsInterface.GetEntityByGUID(b);
-            if (!ecsInterface.IsEntityValid(ea) || !ecsInterface.IsEntityValid(eb)) return false;
-            return ecsInterface.GetComponent<HierarchyComponent>(ea).sortIndex <
-                ecsInterface.GetComponent<HierarchyComponent>(eb).sortIndex;
-            });
+        SortGUIDsBySortIndex(sortedChildren);
 
         for (const std::string& childGUID : sortedChildren)
         {

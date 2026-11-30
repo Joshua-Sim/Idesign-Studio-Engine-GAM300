@@ -36,6 +36,9 @@ namespace Framework
 		std::string category;
 		std::string message;
 		ConsoleLogMessage::LogLevel level;
+		// Built once when the message is logged, so RenderConsole does no string work per row per frame
+		std::string text;       // "[hh:mm:ss] CATEGORY: message"
+		std::string lowerText;  // lower-cased "category message" for case-insensitive filtering
 	};
 
 	class ImguiManager : public ISystem 
@@ -75,7 +78,7 @@ namespace Framework
 		int m_gizmoMode = 0; // 0=Local, 1=World
 		bool m_gizmoEnabled = true;
 
-		bool m_showEditor = false;
+		bool m_showEditor = true;
 
 		//Console Methods 
 		void RenderConsole();
