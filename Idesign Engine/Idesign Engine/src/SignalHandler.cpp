@@ -9,6 +9,8 @@
 
 #include "pch.h"
 #include "SignalHandler.h"
+#include "EngineConfig.h"
+#include <ctime>
 #include <iostream>
 #include <csignal>
 #include <cstdlib>
@@ -45,33 +47,31 @@ void logBackTrace() {
     Printer printer;
     printer.print(stackTrace, std::cerr); // Print to std::cerr
 
-    // Ask the user if they want to log the crash report
-    // std::cout<< "\nDo you want to log the crash report? (y/n): ";
-    char response;
-    std::cin >> response;
-
-    // Handle user input
-    if (response == 'y' || response == 'Y') {
-        // Check if the "error_log" directory exists, and create it if not
+    // Always save the report. It used to wait for "y/n" on std::cin, which hangs (or reads an uninitialised value)
+    // in a build without a console, and then exited with code 0 without saving anything.
+    try {
         std::filesystem::path logDir = "error_log";
-        if (!std::filesystem::exists(logDir)) {
-            std::filesystem::create_directory(logDir);
-        }
+        std::error_code ec;
+        std::filesystem::create_directories(logDir, ec);
 
-        // Create and open the log file
-        std::ofstream logFile(logDir / "crash_report.txt", std::ios::trunc);
+        char stamp[32] = "unknown";
+        std::time_t now = std::time(nullptr);
+        std::tm tmv{};
+#ifdef _WIN32
+        localtime_s(&tmv, &now);
+#else
+        localtime_r(&now, &tmv);
+#endif
+        std::strftime(stamp, sizeof(stamp), "%Y%m%d_%H%M%S", &tmv);
+
+        std::ofstream logFile(logDir / (std::string("crash_") + stamp + ".txt"), std::ios::trunc);
         if (logFile.is_open()) {
+            logFile << "Idesign Engine " << IDESIGN_ENGINE_VERSION << " crash report (" << stamp << ")\n\n";
             printer.print(stackTrace, logFile); // Save stack trace to a file
-            logFile.close();
-            // std::cout<< "Crash report saved to 'error_log/crash_report.txt'.\n";
-        }
-        else {
-            std::cerr << "Failed to open log file.\n";
         }
     }
-    else {
-        // std::cout<< "Crash report not saved. Exiting...\n";
-        std::exit(0); // Close the program or return if you want to return to a caller
+    catch (...) {
+        // never throw out of a crash handler
     }
 }
 
@@ -84,7 +84,7 @@ void logBackTrace() {
 void SignalHandler(int sig) {
     std::string errorMessage;
 
-    std::cerr << "Error: signal " << signal << std::endl;
+    std::cerr << "Error: signal " << sig << std::endl;
     logBackTrace();
     exit(sig);
 }

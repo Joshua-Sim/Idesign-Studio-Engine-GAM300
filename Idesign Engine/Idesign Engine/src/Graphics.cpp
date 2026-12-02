@@ -70,7 +70,8 @@ namespace Framework {
     bool Graphics::mouseCaptured = true;
     static bool firstMouse = true;
     static bool mouseCaptured = true;
-    bool Graphics::groundMode = true; // toggle with a key (e.g., F1)
+    // Ground-clamped camera only makes sense when there is a terrain to stand on
+    bool Graphics::groundMode = (IDESIGN_PROCEDURAL_ENVIRONMENT != 0); // toggle with a key (e.g., F1)
     bool Graphics::s_RenderDebugColliders = false;
     bool GameSystem::bookOpen = false;
     const auto& assets = AssetManager::Instance().GetAssets();
@@ -81,6 +82,11 @@ namespace Framework {
     {
         g_GraphicsSingleton = this;
         s_instance = this;
+
+        // Log GLFW errors (e.g. exactly why window creation failed) to the console and Logs/engine.log
+        glfwSetErrorCallback([](int code, const char* description) {
+            std::cerr << "[GLFW] error " << code << ": " << description << std::endl;
+        });
 
         if (!glfwInit()) {
             std::cerr << "GLFW init failed\n";
@@ -109,7 +115,7 @@ namespace Framework {
         // 3. Create the window (monitor = nullptr means windowed, not fullscreen)
         int winW = kStartWindowWidth;
         int winH = kStartWindowHeight;
-        window = glfwCreateWindow(winW, winH, "Idesign Engine", nullptr, nullptr);
+        window = glfwCreateWindow(winW, winH, "Idesign Engine " IDESIGN_ENGINE_VERSION, nullptr, nullptr);
 
         if (!window) {
             std::cerr << "Window creation failed\n";
@@ -151,6 +157,8 @@ namespace Framework {
 
         if (glewInit() != GLEW_OK) {
             std::cerr << "GLEW init failed\n";
+            glfwDestroyWindow(window);   // lets main() report "no window" instead of running without a GL context
+            window = nullptr;
             return;
         }
 
@@ -328,7 +336,9 @@ namespace Framework {
         meshShader.initGL();
         blurShader.initGL();
         finalShader.initGL();
+#if IDESIGN_PROCEDURAL_ENVIRONMENT
         terrain.initGL();
+#endif // IDESIGN_PROCEDURAL_ENVIRONMENT
         debugShader.initGL();
         skinnedShader.initGL();
         shadowShader.initGL();
@@ -399,23 +409,28 @@ namespace Framework {
         // Make sure the folder and files exist!
         m_skybox.init(dayFaces, nightFaces);
 
+#if IDESIGN_PROCEDURAL_ENVIRONMENT
         //GRASS INIT
         TextureProperties grass;
         grass.path = "Assets/Textures/Grass_normal_left.png";
         grassTextureID = TextureLoader::loadTexture(grass, true);
+#endif // IDESIGN_PROCEDURAL_ENVIRONMENT
 
         // === FOLIAGE/INSTANCING INIT ===
         // 1. Create a simple mesh to represent the tree (Cylinder for a trunk)
         // NOTE: If you have a way to load a real tree model (e.g., from an OBJ file 
         // using MeshLoader), use that instead!
+#if IDESIGN_PROCEDURAL_ENVIRONMENT
         m_foliageMesh = Mesh::CreateUnitCylinderData(12);
         m_foliageMesh.initGL(); // Upload the cylinder data to the GPU VBO/VAO
+#endif // IDESIGN_PROCEDURAL_ENVIRONMENT
 
         // ===================== LEAF SYSTEM =====================
         leafQuad = new Mesh(Mesh::CreateBillboardQuad());
         leafQuad->initGL();
 
 
+#if IDESIGN_PROCEDURAL_ENVIRONMENT
         // 2. Create the Instancing Renderer
         // TRUNK RENDERER (cylinder)
         m_treeRenderer = new FoliageRenderer(
@@ -430,6 +445,7 @@ namespace Framework {
             "Assets/shaders/instancedleave_vert.glsl",
             "Assets/shaders/instancedleave_frag.glsl"
         );
+#endif // IDESIGN_PROCEDURAL_ENVIRONMENT
 
         m_particlePixelRenderer = new FoliageRenderer(
             leafQuad,
@@ -437,6 +453,7 @@ namespace Framework {
             "Assets/shaders/instancedparticle_frag.glsl"
         );
 
+#if IDESIGN_PROCEDURAL_ENVIRONMENT
         //// 2. Create the Instancing Renderer
 
         // 3. Generate positions for the trees around the border
@@ -613,6 +630,7 @@ namespace Framework {
         }
 
         m_pineRenderer->setInstances(pineTransform);
+#endif // IDESIGN_PROCEDURAL_ENVIRONMENT
 
 
         ImguiManager::LogSuccess("Graphics System initialized successfully", "Graphics");
@@ -1933,7 +1951,9 @@ namespace Framework {
         terrainShader.setMat4("uModel", glm::mat4(1.f));
         terrainShader.setVec3("uAlbedo", { 0.6f,0.4f,0.2f });
         LightProperties::upload(terrainShader, frameSun, frameHasSun, framePointLights, frameSpotLights);
+#if IDESIGN_PROCEDURAL_ENVIRONMENT
         terrain.draw();
+#endif
 
         // === PICK PASS for this view (render IDs to the per-view pick FBO) ===
         glBindFramebuffer(GL_FRAMEBUFFER, pickFBO[pickWrite]);   // if you later split per-view, index by viewIndex
@@ -2341,6 +2361,7 @@ namespace Framework {
                 }
             }
         }
+#if IDESIGN_PROCEDURAL_ENVIRONMENT
         terrain.draw();
 
 
@@ -2355,6 +2376,7 @@ namespace Framework {
         {
             m_pineRenderer->draw(view, proj, mapModel, pineTextureID);
         }
+#endif // IDESIGN_PROCEDURAL_ENVIRONMENT
 
 
 

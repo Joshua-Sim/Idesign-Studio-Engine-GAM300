@@ -40,6 +40,7 @@
 #include "EventManager.h"
 #include "GameSystem.h"
 #include "EngineConfig.h"
+#include "Startup.h"
 #include "PlayerInteractSystem.h"
 #include "ButtonSystem.h"
 #include "ButtonComponent.h"
@@ -71,6 +72,11 @@ ecsInterface;   // REQUIRED FOR ECS INTERFACE
 
 int main(void)
 {
+    // Find Assets/ even when launched from a shortcut or another folder, then mirror all console output
+    // to Logs/engine.log (a release build has no console window, so this is the only record of what happened).
+    Framework::Startup::EnsureWorkingDirectory();
+    Framework::Startup::FileLogger fileLogger;
+
     //_CrtSetBreakAlloc(735035);
 
     // Save the initial working directory
@@ -103,6 +109,16 @@ int main(void)
 
     // Register graphics system and GLFW Window first 
     auto graphicsSystem = ecsInterface.RegisterSystem<Graphics>();
+
+    // No window means no OpenGL 4.3 context (old GPU / missing driver). Say so instead of crashing below.
+    if (!graphicsSystem || !graphicsSystem->GetWindow())
+    {
+        Framework::Startup::ShowFatalError("Idesign Engine",
+            "Could not create an OpenGL 4.3 window.\n\n"
+            "Please update your graphics driver, or run on a GPU that supports OpenGL 4.3.\n\n"
+            "Details were written to Logs/engine.log");
+        return 1;
+    }
 
     // Initialize the InputHandler singleton
     InputHandler::Initialize(graphicsSystem->GetWindow());
