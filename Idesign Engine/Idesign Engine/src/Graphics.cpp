@@ -46,6 +46,7 @@
 #include <BoxColliderComponent.h>
 #include "EventManager.h"
 #include "GameSystem.h"
+#include "EngineConfig.h"
 #include "ItemComponent.h"
 #include "Inventory.h"
 #include "PhaseManager.h"
@@ -86,40 +87,51 @@ namespace Framework {
             return;
         }
 
-        // 1. Get Monitor and Video Mode info FIRST
+        // Starting window size (client area). Shrunk automatically if the monitor is too small to fit it.
+        constexpr int kStartWindowWidth  = 1920;
+        constexpr int kStartWindowHeight = 1080;
+
+        // 1. Work area of the primary monitor (screen minus taskbar), used to fit and centre the window
         GLFWmonitor* monitor = glfwGetPrimaryMonitor();
-        const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+        int workX = 0, workY = 0, workW = 0, workH = 0;
+        if (monitor) glfwGetMonitorWorkarea(monitor, &workX, &workY, &workW, &workH);
 
         // 2. Set Hints
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-        // Borderless Hints
-        glfwWindowHint(GLFW_RED_BITS, mode->redBits);
-        glfwWindowHint(GLFW_GREEN_BITS, mode->greenBits);
-        glfwWindowHint(GLFW_BLUE_BITS, mode->blueBits);
-        glfwWindowHint(GLFW_REFRESH_RATE, mode->refreshRate);
+        // Normal decorated, resizable window. Created hidden, then shown once it is sized and centred.
+        glfwWindowHint(GLFW_DECORATED, GLFW_TRUE);
+        glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+        glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
 
-        // This is the magic hint for "True" Borderless Fullscreen:
-        // It tells GLFW not to change the resolution, just take over the screen.
-        glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
-
-        // 3. Create the window
-        // Passing 'monitor' here instead of nullptr makes it Fullscreen.
-        // Because we matched the monitor bits/refresh rate above, it won't flicker or "pop."
-        window = glfwCreateWindow(
-            mode->width,
-            mode->height,
-            "My Engine",
-            monitor,
-            nullptr
-        );
+        // 3. Create the window (monitor = nullptr means windowed, not fullscreen)
+        int winW = kStartWindowWidth;
+        int winH = kStartWindowHeight;
+        window = glfwCreateWindow(winW, winH, "Idesign Engine", nullptr, nullptr);
 
         if (!window) {
             std::cerr << "Window creation failed\n";
             glfwTerminate();
             return;
+        }
+
+        // 4. If the title bar + borders do not fit on this monitor, shrink to the work area; then centre
+        if (workW > 0 && workH > 0) {
+            int frameL = 0, frameT = 0, frameR = 0, frameB = 0;
+            glfwGetWindowFrameSize(window, &frameL, &frameT, &frameR, &frameB);
+            const int availW = workW - frameL - frameR;
+            const int availH = workH - frameT - frameB;
+            if (availW > 0 && availH > 0) {
+                if (winW > availW) winW = availW;
+                if (winH > availH) winH = availH;
+                if (winW != kStartWindowWidth || winH != kStartWindowHeight)
+                    glfwSetWindowSize(window, winW, winH);
+                glfwSetWindowPos(window,
+                    workX + frameL + (availW - winW) / 2,
+                    workY + frameT + (availH - winH) / 2);
+            }
         }
 
         glfwMakeContextCurrent(window);
@@ -142,7 +154,11 @@ namespace Framework {
             return;
         }
 
-        glViewport(0, 0, mode->width, mode->height);
+        // Show the window now that it is sized, and use its real framebuffer size
+        glfwShowWindow(window);
+        int fbW = 0, fbH = 0;
+        glfwGetFramebufferSize(window, &fbW, &fbH);
+        glViewport(0, 0, fbW, fbH);
     }
 
     // Destructor
@@ -1188,6 +1204,7 @@ namespace Framework {
         //        gameCamera.position = trans.position + eyeOffset;
         //    }
 
+#if IDESIGN_ENABLE_GAMEPLAY
         // ------------------------------------------------------------
         // Backpack toggle (TAB) - only when in game, not editor focused
         // ------------------------------------------------------------
@@ -1233,6 +1250,7 @@ namespace Framework {
 
             wasIPressed = isIPressed;
         }
+#endif // IDESIGN_ENABLE_GAMEPLAY
 
         //}
 
@@ -1280,7 +1298,7 @@ namespace Framework {
         // 3. Check: Is it pressed NOW, but wasn't pressed BEFORE?
         if (isXPressed && !wasXPressed && !isEditorMode)
         {
-            phaseManager->TogglePhase();
+            if (phaseManager) phaseManager->TogglePhase();
         }
 
         // 4. Update the "was" variable for the next frame
@@ -1459,9 +1477,13 @@ namespace Framework {
         if (!g) return;
         if (g->GetMouseTargetView() != 0) return; // only in game view
 
+#if IDESIGN_ENABLE_GAMEPLAY
         auto& inv = Framework::Inventory::Instance();
         if (yoffset > 0)      inv.ChangeSelected(+1);
         else if (yoffset < 0) inv.ChangeSelected(-1);
+#else
+        (void)yoffset;
+#endif // IDESIGN_ENABLE_GAMEPLAY
     }
 
     static inline glm::mat4 UiModel(float x, float y, float w, float h) {
@@ -3229,6 +3251,7 @@ namespace Framework {
         }
         glEnable(GL_DEPTH_TEST);
         glDepthMask(GL_TRUE);
+#if IDESIGN_ENABLE_GAMEPLAY
         // Do not display inventory boxes while in paused/howtoplay/menu state
         if (viewIndex == 0 &&
             !engineState.IsAnyUIOpen() &&
@@ -3242,6 +3265,7 @@ namespace Framework {
             DrawBackpack(width, height);
             HandleBackpackDragDrop(width, height);
         }
+#endif // IDESIGN_ENABLE_GAMEPLAY
 
         Entity loadingEntity = ecsInterface.GetEntityByName("LoadingUI");
 

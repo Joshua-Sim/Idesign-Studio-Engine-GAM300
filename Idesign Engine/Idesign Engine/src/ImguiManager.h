@@ -14,6 +14,7 @@
 
 //FILES
 #include "System.h"
+#include "EngineConfig.h"
 #include "GraphicsShader.h"
 #include "InputHandler.h"
 #include "FontSystem.h"
@@ -78,7 +79,7 @@ namespace Framework
 		int m_gizmoMode = 0; // 0=Local, 1=World
 		bool m_gizmoEnabled = true;
 
-		bool m_showEditor = true;
+		bool m_showEditor = (IDESIGN_ENABLE_GAMEPLAY == 0);
 
 		//Console Methods 
 		void RenderConsole();
