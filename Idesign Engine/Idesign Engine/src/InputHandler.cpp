@@ -71,9 +71,10 @@ namespace Framework {
         glfwSetMouseButtonCallback(window, MouseButtonCallback);
         glfwSetCursorPosCallback(window, CursorPositionCallback);
 
-        // Load your custom cursor here (path example)
-        // NOTE: Keep cursor image small (32x32 or 64x64 is safest)
-        LoadCustomCursor("Assets/Textures/mouseFixed.png", 0, 0);
+        // The custom PNG cursor is no longer loaded: it fought with the cursors ImGui sets (text caret, resize
+        // arrows, ...) and was re-applied every frame. The system / ImGui cursors are used instead.
+        // LoadCustomCursor() and ApplyCustomCursor() still exist (ApplyCustomCursor() does nothing while no
+        // cursor is loaded), so a game can opt back in with: LoadCustomCursor("Assets/Textures/<file>.png", hotX, hotY);
     }
 
     void InputHandler::SetCameraRotationEnabled(bool enabled) {
