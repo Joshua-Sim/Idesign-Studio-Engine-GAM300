@@ -13,3 +13,11 @@
 #ifndef IDESIGN_ENABLE_GAMEPLAY
 #define IDESIGN_ENABLE_GAMEPLAY 0
 #endif
+
+/// IDESIGN_PROCEDURAL_ENVIRONMENT
+///   The sample game's generated world in Graphics: the flat terrain "field", ~3000 pine trees, ~1000 pebbles and the
+///   grass texture (plus the ground-clamped camera). 0 = empty space (just the skybox). Defaults to following
+///   IDESIGN_ENABLE_GAMEPLAY, so the clean engine is empty and the sample game keeps its world.
+#ifndef IDESIGN_PROCEDURAL_ENVIRONMENT
+#define IDESIGN_PROCEDURAL_ENVIRONMENT IDESIGN_ENABLE_GAMEPLAY
+#endif
