@@ -83,6 +83,11 @@ namespace Framework {
         g_GraphicsSingleton = this;
         s_instance = this;
 
+        // Log GLFW errors (e.g. exactly why window creation failed) to the console and Logs/engine.log
+        glfwSetErrorCallback([](int code, const char* description) {
+            std::cerr << "[GLFW] error " << code << ": " << description << std::endl;
+        });
+
         if (!glfwInit()) {
             std::cerr << "GLFW init failed\n";
             return;
@@ -110,7 +115,7 @@ namespace Framework {
         // 3. Create the window (monitor = nullptr means windowed, not fullscreen)
         int winW = kStartWindowWidth;
         int winH = kStartWindowHeight;
-        window = glfwCreateWindow(winW, winH, "Idesign Engine", nullptr, nullptr);
+        window = glfwCreateWindow(winW, winH, "Idesign Engine " IDESIGN_ENGINE_VERSION, nullptr, nullptr);
 
         if (!window) {
             std::cerr << "Window creation failed\n";
@@ -152,6 +157,8 @@ namespace Framework {
 
         if (glewInit() != GLEW_OK) {
             std::cerr << "GLEW init failed\n";
+            glfwDestroyWindow(window);   // lets main() report "no window" instead of running without a GL context
+            window = nullptr;
             return;
         }
 

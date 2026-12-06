@@ -21,3 +21,6 @@
 #ifndef IDESIGN_PROCEDURAL_ENVIRONMENT
 #define IDESIGN_PROCEDURAL_ENVIRONMENT IDESIGN_ENABLE_GAMEPLAY
 #endif
+
+/// Engine version. Shown in the window title, the log header and crash reports. Bump it for every release.
+#define IDESIGN_ENGINE_VERSION "0.1.0"
