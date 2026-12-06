@@ -39,6 +39,7 @@
 #include "EventSystem.h"
 #include "EventManager.h"
 #include "GameSystem.h"
+#include "EngineConfig.h"
 #include "PlayerInteractSystem.h"
 #include "ButtonSystem.h"
 #include "ButtonComponent.h"
@@ -108,7 +109,9 @@ int main(void)
     auto animationSystem = ecsInterface.RegisterSystem<AnimationSystem>();
     auto sceneSystem = ecsInterface.RegisterSystem<SceneManager>();
     auto imguiSystem = ecsInterface.RegisterSystem<ImguiManager>();
+#if IDESIGN_ENABLE_GAMEPLAY
     auto gameSystem = ecsInterface.RegisterSystem<GameSystem>();
+#endif
     auto buttonSystem = ecsInterface.RegisterSystem<ButtonSystem>();
     imguiSystem->SetGraphicsSystem(graphicsSystem.get());
     graphicsSystem->SetImguiManager(imguiSystem.get());
@@ -138,9 +141,13 @@ int main(void)
     auto dialogueSystem = ecsInterface.RegisterSystem<DialogueSystem>();
     auto tagManager = ecsInterface.RegisterSystem<TagManager>();
     ecsInterface.RegisterComponent<PlayerComponent>(); // register player component here coz of the interact system
+#if IDESIGN_ENABLE_GAMEPLAY
     auto playerInteractSystem = ecsInterface.RegisterSystem<PlayerInteractSystem>();
+#endif
     auto eventSystem = ecsInterface.RegisterSystem<EventSystem>();
+#if IDESIGN_ENABLE_GAMEPLAY
     auto sceneInterface = ecsInterface.RegisterSystem<SceneInterface>();
+#endif
     auto particleSystem = ecsInterface.RegisterSystem<ParticleSystem>();
     auto timerSystem = ecsInterface.RegisterSystem<TimerSystem>();
 
@@ -172,14 +179,20 @@ int main(void)
 	engine->AddSystem(audioSystem.get());
     engine->AddSystem(physicsSystem.get());
     engine->AddSystem(tagManager.get());
+#if IDESIGN_ENABLE_GAMEPLAY
     engine->AddSystem(playerInteractSystem.get());
+#endif
     engine->AddSystem(fileCheckSystem.get());
     engine->AddSystem(eventSystem.get());
+#if IDESIGN_ENABLE_GAMEPLAY
     engine->AddSystem(gameSystem.get());
+#endif
     engine->AddSystem(buttonSystem.get());
     engine->AddSystem(dialogueSystem.get());
     engine->AddSystem(sceneSystem.get());       // Register scene manager last
+#if IDESIGN_ENABLE_GAMEPLAY
     engine->AddSystem(sceneInterface.get());
+#endif
     engine->AddSystem(loadingSystem.get());
     engine->AddSystem(particleSystem.get());    // <-- add (simulate particles)
     engine->AddSystem(timerSystem.get());
@@ -221,9 +234,16 @@ int main(void)
         std::cerr << "[Cook] Lua error: " << lua_tostring(scriptingSystem->GetLuaState(), -1) << "\n";
     }
 
+#if IDESIGN_ENABLE_GAMEPLAY
     engineState.PushState(EngineMode::Play);    // Set to Play active    
     engineState.PushState(EngineMode::Intro);    // Set to Menu active
     sceneManager.LoadScene("Scenes/GameScene - WithCollision.json");
+#else
+    // Clean engine: start in the editor on an empty scene (no gameplay, intro or game scene)
+    engineState.PushState(EngineMode::Editor);
+    graphicsSystem->SetMouseTargetView(1);                 // same as pressing '=' to open the editor
+    sceneManager.LoadScene("Scenes/EmptyScene.json");
+#endif // IDESIGN_ENABLE_GAMEPLAY
     engine->GameLoop();
 
     // Restore the original directory before saving/compiling

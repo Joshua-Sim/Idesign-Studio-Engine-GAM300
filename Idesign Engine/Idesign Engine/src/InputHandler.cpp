@@ -14,6 +14,7 @@
 #include "ButtonSystem.h" // Ensure this is included
 #include <RecipeBookManager.h>
 #include "GameSystem.h"
+#include "EngineConfig.h"
 #include "PhaseManager.h"
 #include "TextProperties.h"
 #include "SceneInterface.h"
@@ -119,7 +120,7 @@ namespace Framework {
                 GameSystem::bookOpen = !GameSystem::bookOpen;
                 isUIFocused = !isUIFocused;
             }
-            recipeBookManager->ClearBook();
+            if (recipeBookManager) recipeBookManager->ClearBook();
             // Check if we are ALREADY paused to resume
             if (engineState.Is(EngineMode::Paused))
             {
@@ -141,6 +142,7 @@ namespace Framework {
             }
         }
 
+#if IDESIGN_ENABLE_GAMEPLAY
 		// toggle recipe book
         if (IsKeyPressed(GLFW_KEY_R) &&
             engineState.IsInGameplay() &&
@@ -196,6 +198,7 @@ namespace Framework {
         if (IsKeyPressed(GLFW_KEY_KP_5)) {
             sceneInterface.SetCurrentDay(5);
         }
+#endif // IDESIGN_ENABLE_GAMEPLAY
 
        
 
@@ -373,7 +376,7 @@ namespace Framework {
                 float uvX = static_cast<float>(xpos) / static_cast<float>(width);
                 float uvY = 1.0f - (static_cast<float>(ypos) / static_cast<float>(height));
 
-                recipeBookManager->OnMouseMove(uvX, uvY);
+                if (recipeBookManager) recipeBookManager->OnMouseMove(uvX, uvY);
             }
             self->m_firstMouse = true;
         }

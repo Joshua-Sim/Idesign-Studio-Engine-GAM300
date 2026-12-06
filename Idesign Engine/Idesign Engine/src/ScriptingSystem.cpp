@@ -1307,7 +1307,7 @@ namespace Framework {
             (void)L;
             engineState.ClearToBase();                                  // Clear everything except base
             engineState.PushState(EngineMode::Play);                    // Push gameplay layer
-            phaseManager->SetPhase(GamePhase::Day);                     // Set game phase
+            if (phaseManager) phaseManager->SetPhase(GamePhase::Day);   // Set game phase
             //Framework::Inventory::Instance().TryAddItem_BackpackFirst(3, 0, 1);
             MessageBus::Get().SendImmediate(EnterPlayModeMessage());    // Send message to start audio and other play-mode systems
             //InstantiatePrefabByName("ForestHerb_Prefab");
@@ -2454,7 +2454,7 @@ namespace Framework {
         {
             // Assuming PhaseManager is a singleton or accessible via ecsInterface/ServiceLocator
             // Replace 'PhaseManager::Instance()' with your actual access method
-            phaseManager->TogglePhase();
+            if (phaseManager) phaseManager->TogglePhase();
             return 0;
         }
 
