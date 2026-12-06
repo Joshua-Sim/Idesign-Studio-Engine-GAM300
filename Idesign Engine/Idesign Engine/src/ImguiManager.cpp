@@ -645,6 +645,128 @@ namespace Framework {
         }
     }
 
+    // ------------------------------------------------------------------------------------------
+    // Editor look & layout helpers
+    // ------------------------------------------------------------------------------------------
+
+    // Set by "Windows > Reset Layout"; consumed in Update() where the dockspace is created.
+    static bool g_ResetLayoutRequested = false;
+
+    // One neutral dark palette with a single blue accent, plus roomier spacing and rounded corners.
+    static void ApplyEditorTheme()
+    {
+        ImGui::StyleColorsDark();
+        ImGuiStyle& st = ImGui::GetStyle();
+
+        st.WindowPadding     = ImVec2(10.0f, 10.0f);
+        st.FramePadding      = ImVec2(8.0f, 5.0f);
+        st.ItemSpacing       = ImVec2(8.0f, 6.0f);
+        st.ItemInnerSpacing  = ImVec2(6.0f, 4.0f);
+        st.IndentSpacing     = 18.0f;
+        st.ScrollbarSize     = 14.0f;
+        st.GrabMinSize       = 12.0f;
+
+        st.WindowBorderSize  = 1.0f;
+        st.ChildBorderSize   = 1.0f;
+        st.PopupBorderSize   = 1.0f;
+        st.FrameBorderSize   = 0.0f;
+        st.TabBorderSize     = 0.0f;
+
+        st.WindowRounding    = 4.0f;
+        st.ChildRounding     = 4.0f;
+        st.FrameRounding     = 4.0f;
+        st.PopupRounding     = 4.0f;
+        st.ScrollbarRounding = 6.0f;
+        st.GrabRounding      = 4.0f;
+        st.TabRounding       = 4.0f;
+
+        auto C = [&](ImGuiCol idx, float r, float g, float b, float a = 1.0f) {
+            st.Colors[idx] = ImVec4(r, g, b, a);
+        };
+
+        // Surfaces
+        C(ImGuiCol_WindowBg,          0.085f, 0.090f, 0.100f);
+        C(ImGuiCol_ChildBg,           0.000f, 0.000f, 0.000f, 0.000f);
+        C(ImGuiCol_PopupBg,           0.105f, 0.110f, 0.125f, 0.98f);
+        C(ImGuiCol_MenuBarBg,         0.105f, 0.110f, 0.125f);
+        C(ImGuiCol_Border,            0.200f, 0.210f, 0.240f);
+        C(ImGuiCol_Separator,         0.200f, 0.210f, 0.240f);
+
+        // Text
+        C(ImGuiCol_Text,              0.900f, 0.910f, 0.930f);
+        C(ImGuiCol_TextDisabled,      0.500f, 0.520f, 0.560f);
+        C(ImGuiCol_TextSelectedBg,    0.290f, 0.560f, 0.900f, 0.35f);
+
+        // Inputs
+        C(ImGuiCol_FrameBg,           0.140f, 0.150f, 0.170f);
+        C(ImGuiCol_FrameBgHovered,    0.190f, 0.200f, 0.230f);
+        C(ImGuiCol_FrameBgActive,     0.230f, 0.245f, 0.280f);
+
+        // Buttons (neutral) and list/tree rows (accent)
+        C(ImGuiCol_Button,            0.170f, 0.180f, 0.210f);
+        C(ImGuiCol_ButtonHovered,     0.230f, 0.250f, 0.290f);
+        C(ImGuiCol_ButtonActive,      0.290f, 0.560f, 0.900f, 0.80f);
+        C(ImGuiCol_Header,            0.290f, 0.560f, 0.900f, 0.30f);
+        C(ImGuiCol_HeaderHovered,     0.290f, 0.560f, 0.900f, 0.45f);
+        C(ImGuiCol_HeaderActive,      0.290f, 0.560f, 0.900f, 0.60f);
+
+        // Accent controls
+        C(ImGuiCol_CheckMark,         0.360f, 0.630f, 0.960f);
+        C(ImGuiCol_SliderGrab,        0.290f, 0.560f, 0.900f);
+        C(ImGuiCol_SliderGrabActive,  0.360f, 0.630f, 0.960f);
+        C(ImGuiCol_SeparatorHovered,  0.290f, 0.560f, 0.900f, 0.80f);
+        C(ImGuiCol_SeparatorActive,   0.360f, 0.630f, 0.960f);
+        C(ImGuiCol_ResizeGrip,        0.290f, 0.560f, 0.900f, 0.20f);
+        C(ImGuiCol_ResizeGripHovered, 0.290f, 0.560f, 0.900f, 0.60f);
+        C(ImGuiCol_ResizeGripActive,  0.360f, 0.630f, 0.960f);
+        C(ImGuiCol_DragDropTarget,    0.360f, 0.630f, 0.960f, 0.90f);
+
+        // Scrollbars
+        C(ImGuiCol_ScrollbarBg,           0.000f, 0.000f, 0.000f, 0.00f);
+        C(ImGuiCol_ScrollbarGrab,         0.220f, 0.235f, 0.270f);
+        C(ImGuiCol_ScrollbarGrabHovered,  0.290f, 0.310f, 0.350f);
+        C(ImGuiCol_ScrollbarGrabActive,   0.360f, 0.380f, 0.430f);
+
+        // Title bars and docking tabs
+        C(ImGuiCol_TitleBg,           0.070f, 0.075f, 0.085f);
+        C(ImGuiCol_TitleBgActive,     0.105f, 0.110f, 0.125f);
+        C(ImGuiCol_TitleBgCollapsed,  0.070f, 0.075f, 0.085f);
+        C(ImGuiCol_Tab,               0.105f, 0.110f, 0.125f);
+        C(ImGuiCol_TabHovered,        0.290f, 0.560f, 0.900f, 0.70f);
+        C(ImGuiCol_TabSelected,       0.170f, 0.185f, 0.215f);
+        C(ImGuiCol_TabDimmed,         0.085f, 0.090f, 0.100f);
+        C(ImGuiCol_TabDimmedSelected, 0.130f, 0.140f, 0.160f);
+        C(ImGuiCol_DockingPreview,    0.290f, 0.560f, 0.900f, 0.55f);
+        C(ImGuiCol_DockingEmptyBg,    0.060f, 0.063f, 0.070f);
+    }
+
+    // Default arrangement used on first run (no saved layout) and by "Windows > Reset Layout":
+    //   left: Hierarchy over Entity | centre: viewports | right: Properties over Gizmos/Game Controls | bottom: Project/Console
+    static void BuildDefaultLayout(ImGuiID dockspaceId, const ImVec2& size)
+    {
+        ImGui::DockBuilderRemoveNode(dockspaceId);
+        ImGui::DockBuilderAddNode(dockspaceId, ImGuiDockNodeFlags_DockSpace);
+        ImGui::DockBuilderSetNodeSize(dockspaceId, size);
+
+        ImGuiID center = dockspaceId;
+        ImGuiID left   = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left,  0.20f, nullptr, &center);
+        ImGuiID right  = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.26f, nullptr, &center);
+        ImGuiID bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down,  0.28f, nullptr, &center);
+        ImGuiID leftBottom  = ImGui::DockBuilderSplitNode(left,  ImGuiDir_Down, 0.30f, nullptr, &left);
+        ImGuiID rightBottom = ImGui::DockBuilderSplitNode(right, ImGuiDir_Down, 0.30f, nullptr, &right);
+
+        ImGui::DockBuilderDockWindow("Entity List [Hierarchy]", left);
+        ImGui::DockBuilderDockWindow("Entity",                  leftBottom);
+        ImGui::DockBuilderDockWindow("Entity Properties",       right);
+        ImGui::DockBuilderDockWindow("Gizmos",                  rightBottom);
+        ImGui::DockBuilderDockWindow("Game Controls",           rightBottom);
+        ImGui::DockBuilderDockWindow("Main Viewport",           center);
+        ImGui::DockBuilderDockWindow("Secondary Viewport",      center);
+        ImGui::DockBuilderDockWindow("Project",                 bottom);
+        ImGui::DockBuilderDockWindow("Console Window",          bottom);
+        ImGui::DockBuilderFinish(dockspaceId);
+    }
+
     void ImguiManager::SetGraphicsSystem(Framework::Graphics* graphicsSystem)
     {
         m_graphicsSystem = graphicsSystem;
@@ -660,15 +782,49 @@ namespace Framework {
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;  // Enable Keyboard Controls
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;      // Enable Docking Support
 
-        // Scale up all ImGui elements
-        io.FontGlobalScale = 1.1f;
+        // Save the layout next to the engine root with an ABSOLUTE path. The default "imgui.ini" is relative
+        // to the current working directory, and the engine changes that directory at runtime, which is why
+        // layouts were being saved to (and loaded from) different places.
+        static std::string s_iniPath = (std::filesystem::path(GetEngineRootPath()) / "imgui.ini").string();
+        io.IniFilename = s_iniPath.c_str();
+
+        // Only drag windows by their title bar (stops accidental window moves when dragging inside a panel)
+        io.ConfigWindowsMoveFromTitleBarOnly = true;
+
+        // UI scale from the monitor's content scale (1.0 on a normal 100% display)
+        float uiScale = 1.0f;
+        {
+            float xs = 1.0f, ys = 1.0f;
+            glfwGetWindowContentScale(m_graphicsSystem->GetWindow(), &xs, &ys);
+            if (xs > 0.5f) uiScale = xs;
+        }
+
+        // Crisp editor font instead of the blurry scaled bitmap default. Falls back to the default font
+        // (at the old 1.1x scale) if the TTF is missing.
+        {
+            std::error_code fontEc;
+            const std::filesystem::path fontPath =
+                std::filesystem::path(GetEngineRootPath()) / "Assets" / "Font" / "Roboto-Medium.ttf";
+            ImFont* uiFont = nullptr;
+            if (std::filesystem::exists(fontPath, fontEc))
+            {
+                ImFontConfig fontCfg;
+                fontCfg.OversampleH = 3;
+                fontCfg.OversampleV = 2;
+                fontCfg.PixelSnapH  = true;
+                uiFont = io.Fonts->AddFontFromFileTTF(fontPath.string().c_str(), 16.0f * uiScale, &fontCfg);
+            }
+            if (uiFont) io.FontDefault = uiFont;
+            else        io.FontGlobalScale = 1.1f;
+        }
 
         // Additional docking configurations
         io.ConfigDockingAlwaysTabBar = true;
         io.ConfigDockingTransparentPayload = true;
 
         // Set ImGui Style
-        ImGui::StyleColorsDark();
+        ApplyEditorTheme();
+        ImGui::GetStyle().ScaleAllSizes(uiScale);
 
         /*gameFramebuffer = m_graphicsSystem->CreateFramebuffer(static_cast<int>(1280), static_cast<int>(720), gameTexture, rbo);
         gameFramebufferB = m_graphicsSystem->CreateFramebuffer(static_cast<int>(1280), static_cast<int>(720), gameTextureB, rboB);*/
@@ -803,6 +959,12 @@ namespace Framework {
                 ImGui::PopStyleVar(2);
 
                 ImGuiID dockspaceId = ImGui::GetID("MyDockSpace");
+                // First run (no saved layout) or "Reset Layout": arrange the panels. A saved layout is left alone.
+                if (g_ResetLayoutRequested || ImGui::DockBuilderGetNode(dockspaceId) == nullptr)
+                {
+                    g_ResetLayoutRequested = false;
+                    BuildDefaultLayout(dockspaceId, viewport->WorkSize);
+                }
                 ImGui::DockSpace(dockspaceId, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode);
 
                 RenderMenuBar();
@@ -901,6 +1063,12 @@ namespace Framework {
 #endif
         entry.timestamp = std::string(buffer);
 
+        // Pre-build the display line and the lower-cased filter text once, instead of every frame
+        entry.text = "[" + entry.timestamp + "] " + entry.category + ": " + entry.message;
+        entry.lowerText = entry.category + " " + entry.message;
+        for (char& c : entry.lowerText)
+            if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + 32);
+
         consoleBuffer.push_back(entry);
 
         //Maintain buffer size 
@@ -941,41 +1109,42 @@ namespace Framework {
         }
 
         //Filter input 
-        ImGui::InputText("Filter", filterBuffer, sizeof(filterBuffer));
+        ImGui::SetNextItemWidth(-1.0f);
+        ImGui::InputTextWithHint("##ConsoleFilter", "Filter (case-insensitive)", filterBuffer, sizeof(filterBuffer));
         ImGui::Separator();
 
         // Console output area
         ImGui::BeginChild("ScrollingRegion", ImVec2(0, 0), false,
             ImGuiWindowFlags_HorizontalScrollbar);
 
+        // Lower-case the filter once per frame
         std::string filterStr(filterBuffer);
+        for (char& c : filterStr)
+            if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + 32);
 
+        // Collect the rows that pass the filters (cheap: only compares pre-built strings)...
+        std::vector<const ConsoleEntry*> visibleRows;
+        visibleRows.reserve(consoleBuffer.size());
         for (const auto& entry : consoleBuffer) {
-            // Apply level filters
             if (entry.level == ConsoleLogMessage::LogLevel::INFO && !showInfo) continue;
             if (entry.level == ConsoleLogMessage::LogLevel::WARNING && !showWarning) continue;
             if (entry.level == ConsoleLogMessage::LogLevel::ERR && !showError) continue;
             if (entry.level == ConsoleLogMessage::LogLevel::SUCCESS && !showSuccess) continue;
+            if (!filterStr.empty() && entry.lowerText.find(filterStr) == std::string::npos) continue;
+            visibleRows.push_back(&entry);
+        }
 
-            // Apply text filter
-            if (!filterStr.empty()) {
-                if (entry.message.find(filterStr) == std::string::npos &&
-                    entry.category.find(filterStr) == std::string::npos) {
-                    continue;
-                }
+        // ...and only draw the rows that are actually on screen
+        ImGuiListClipper clipper;
+        clipper.Begin(static_cast<int>(visibleRows.size()));
+        while (clipper.Step()) {
+            for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
+                const ConsoleEntry& entry = *visibleRows[row];
+                glm::vec4 color = GetColorForLevel(entry.level);
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(color.r, color.g, color.b, color.a));
+                ImGui::TextUnformatted(entry.text.c_str());
+                ImGui::PopStyleColor();
             }
-
-            // Colorize based on level
-            glm::vec4 color = GetColorForLevel(entry.level);
-            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(color.r, color.g, color.b, color.a));
-
-            // Format: [timestamp] CATEGORY: message
-            std::string displayText = "[" + entry.timestamp + "] " +
-                entry.category + ": " +
-                entry.message;
-            ImGui::TextUnformatted(displayText.c_str());
-
-            ImGui::PopStyleColor();
         }
 
         if (autoScroll && ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
@@ -1203,6 +1372,8 @@ namespace Framework {
                 //Add Windows menu to toggle console
                 if (ImGui::BeginMenu("Windows")) {
                     ImGui::MenuItem("Console Window", nullptr, &showConsole);
+                    ImGui::Separator();
+                    if (ImGui::MenuItem("Reset Layout")) g_ResetLayoutRequested = true;
                     ImGui::EndMenu();
                 }
             }
@@ -1295,18 +1466,18 @@ namespace Framework {
 
     void ImguiManager::RenderMeshAssets() 
     {
-        ImGui::TextColored(helpYellow, "(❓)");
+        ImGui::TextColored(helpYellow, "(?)");
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNone))
         {
             ImGui::BeginTooltip();
             ImGui::PushTextWrapPos(ImGui::GetFontSize() * 35.0f);
             ImGui::TextUnformatted(
                 "- The Mesh panel lists all registered mesh assets (OBJ, FBX, etc.).\n"
-                "- Each mesh uses a placeholder icon — right-click the icon to rename or delete.\n"
+                "- Each mesh uses a placeholder icon - right-click the icon to rename or delete.\n"
                 "- You can undo or redo recent changes using the buttons at the bottom.\n\n"
                 "- Hovering shows mesh details such as VAO/VBO handles, vertex count, and GUID.\n"
                 "- Deleting a mesh unloads it from GPU memory and removes it from the Asset Manager.\n"
-                "\nTip: Keep only necessary meshes loaded — unused geometry increases VRAM usage."
+                "\nTip: Keep only necessary meshes loaded - unused geometry increases VRAM usage."
             );
             ImGui::PopTextWrapPos();
             ImGui::EndTooltip();
@@ -1456,7 +1627,7 @@ namespace Framework {
 
     void ImguiManager::RenderTextureAssets() 
     {
-        ImGui::TextColored(helpYellow, "(❓)");
+        ImGui::TextColored(helpYellow, "(?)");
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNone))
         {
             ImGui::BeginTooltip();
@@ -1468,7 +1639,7 @@ namespace Framework {
                 "    - Rename the texture (updates its asset entry)\n"
                 "    - Delete it (unloads it from the Asset Manager)\n\n"
                 "- Hover over a texture to see metadata like path, GUID, and resolution.\n"
-                "- Changes are auto-saved via the Asset Manager’s dirty-flag system.\n"
+                "- Changes are auto-saved via the Asset Manager's dirty-flag system.\n"
                 "\nTip: Keep texture names short and descriptive (e.g. 'brick_diffuse')."
             );
             ImGui::PopTextWrapPos();
@@ -1619,7 +1790,7 @@ namespace Framework {
     void ImguiManager::RenderAudioAssets()
     {
         // Enhanced Unity-like Audio Panel Header
-        ImGui::TextColored(helpYellow, "(❓) Unity-Style Audio Manager");
+        ImGui::TextColored(helpYellow, "(?) Unity-Style Audio Manager");
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNone))
         {
             ImGui::BeginTooltip();
@@ -1630,17 +1801,17 @@ namespace Framework {
                 "- Search and filter by type (Music, SFX, Ambient, UI)\n"
                 "- Preview Panel with play/stop and volume control\n"
                 "- Right-click to:\n"
-                "    • Add to selected entity (creates AudioComponent)\n"
-                "    • Edit properties (name, mode, type)\n"
-                "    • Delete audio asset\n\n"
+                "    - Add to selected entity (creates AudioComponent)\n"
+                "    - Edit properties (name, mode, type)\n"
+                "    - Delete audio asset\n\n"
                 "3D Audio Testing:\n"
                 "- Add AudioComponent to entities for 3D positioning\n"
                 "- Configure min/max distance for falloff\n"
                 "- Add ListenerComponent to player for spatial audio\n\n"
                 "Status Indicators:\n"
-                "- 🟢 Green = Currently playing\n"
-                "- 🔵 Blue = 3D audio source\n"
-                "- 🟡 Yellow = Looping audio\n");
+                "- Green = Currently playing\n"
+                "- Blue = 3D audio source\n"
+                "- Yellow = Looping audio\n");
             ImGui::PopTextWrapPos();
             ImGui::EndTooltip();
         }
@@ -1658,7 +1829,7 @@ namespace Framework {
 
         // Search Bar
         ImGui::SetNextItemWidth(300);
-        ImGui::InputTextWithHint("##AudioSearch", "🔍 Search audio files...", searchFilter, sizeof(searchFilter));
+        ImGui::InputTextWithHint("##AudioSearch", "Search audio files...", searchFilter, sizeof(searchFilter));
         ImGui::SameLine();
 
         // Type Filter
@@ -1705,7 +1876,7 @@ namespace Framework {
         if (ImGui::BeginChild("AudioPreviewControls", ImVec2(0, 70), true))
         {
             // Play/Stop button
-            if (ImGui::Button(isPlaying ? "⏹ Stop" : "▶ Play", ImVec2(80, 40)))
+            if (ImGui::Button(isPlaying ? "Stop" : "Play", ImVec2(80, 40)))
             {
                 if (isPlaying && previewInstance)
                 {
@@ -1843,7 +2014,7 @@ namespace Framework {
                         if (g_AudioIconLoaded && g_AudioIcon.textureID != 0)
                             ImGui::Image((ImTextureID)(intptr_t)g_AudioIcon.textureID, ImVec2(32, 32));
                         else
-                            ImGui::Text("🔊");
+                            ImGui::TextUnformatted("Vol");
 
                         // Tooltip
                         if (ImGui::IsItemHovered())
@@ -1883,7 +2054,7 @@ namespace Framework {
                         {
                             ImGui::Text("Event: %s", eventPath.c_str());
                             ImGui::Separator();
-                            if (ImGui::MenuItem("🗑 Delete"))
+                            if (ImGui::MenuItem("Delete"))
                                 audioToDelete.push_back(meta->guid.id);
                             ImGui::EndPopup();
                         }
@@ -1961,7 +2132,7 @@ namespace Framework {
     void ImguiManager::RenderAnimationAssets()
     {
         // --- Help Tooltip ---
-        ImGui::TextColored(helpYellow, "(❓)");
+        ImGui::TextColored(helpYellow, "(?)");
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNone))
         {
             ImGui::BeginTooltip();
@@ -2207,7 +2378,7 @@ namespace Framework {
     int ImguiManager::GetMainViewIndex() const { return g_MainViewIndex; }
 
     void ImguiManager::RenderEntityMenu() {
-        if (ImGui::Begin("Entity", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse))
+        if (ImGui::Begin("Entity"))
         {
             // -------------------------------
             // SECTION 1: ENTITY CREATION
@@ -2216,7 +2387,7 @@ namespace Framework {
             {
                 // --- Help tooltip icon (right-aligned) ---
                 ImGui::SameLine();
-                ImGui::TextColored(helpYellow, "(❓)");
+                ImGui::TextColored(helpYellow, "(?)");
                 if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNone))
                 {
                     ImGui::BeginTooltip();
@@ -2367,10 +2538,11 @@ namespace Framework {
                 }
             }
 
-            if (ImGui::Begin("Entity List [Hierarchy]"))
+            const bool hierarchyVisible = ImGui::Begin("Entity List [Hierarchy]");
+            if (hierarchyVisible)
             {
                 ImGui::SameLine();
-                ImGui::TextColored(helpYellow, "(❓)");
+                ImGui::TextColored(helpYellow, "(?)");
                 if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNone))
                 {
                     ImGui::BeginTooltip();
@@ -2389,6 +2561,9 @@ namespace Framework {
             }
             // --- Help tooltip icon under Entity List header ---
 
+            // Everything below is skipped while the panel is collapsed or sitting in a hidden tab
+            if (hierarchyVisible)
+            {
             ImGui::Spacing();
 
             // ---- Entity Inspector List ---
@@ -2448,12 +2623,7 @@ namespace Framework {
                     }
                 }
 
-                std::sort(rootGUIDs.begin(), rootGUIDs.end(), [](const std::string& a, const std::string& b) {
-                    Entity ea = ecsInterface.GetEntityByGUID(a);
-                    Entity eb = ecsInterface.GetEntityByGUID(b);
-                    return ecsInterface.GetComponent<HierarchyComponent>(ea).sortIndex <
-                        ecsInterface.GetComponent<HierarchyComponent>(eb).sortIndex;
-                    });
+                SortGUIDsBySortIndex(rootGUIDs);
 
                 for (const auto& guid : rootGUIDs)
                 {
@@ -2528,12 +2698,7 @@ namespace Framework {
                         }
                     }
 
-                    std::sort(rootGUIDs.begin(), rootGUIDs.end(), [](const std::string& a, const std::string& b) {
-                        Entity ea = ecsInterface.GetEntityByGUID(a);
-                        Entity eb = ecsInterface.GetEntityByGUID(b);
-                        return ecsInterface.GetComponent<HierarchyComponent>(ea).sortIndex <
-                            ecsInterface.GetComponent<HierarchyComponent>(eb).sortIndex;
-                        });
+                    SortGUIDsBySortIndex(rootGUIDs);
 
                     for (const auto& guid : rootGUIDs)
                     {
@@ -2543,6 +2708,8 @@ namespace Framework {
 
                 ImGui::PopID();
             }
+
+            } // hierarchyVisible
 
             // ---- Entity Inspector List END ---
 
@@ -2633,7 +2800,7 @@ namespace Framework {
             ImGui::End();
 
             // Open a new window for game state controls (e.g., "Game Controls")
-            if (ImGui::Begin("Game Controls", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoNav))
+            if (ImGui::Begin("Game Controls", nullptr, ImGuiWindowFlags_NoNav))
             {
                 // Get the width of the available region
                 float windowWidth = ImGui::GetContentRegionAvail().x;
@@ -2908,7 +3075,7 @@ namespace Framework {
 
     void ImguiManager::RenderGizmoPanel()
     {
-        if (ImGui::Begin("Gizmos", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse))
+        if (ImGui::Begin("Gizmos"))
         {
             ImGui::Text("Gizmo Controls");
             ImGui::Separator();
