@@ -53,3 +53,16 @@
 !*.vcxproj
 !*.filters
 !*.props
+
+# ==========================================
+# 3. RUNTIME OUTPUT (created when the engine runs)
+# ==========================================
+# Logs/engine.log is already covered by *.log above; these cover the rest
+Logs/
+error_log/
+*.dmp
+# Packaged release output (tools/package_release)
+dist/
+
+# Per-user editor layout. If missing, the editor builds its default dock layout on first run.
+**/imgui.ini
