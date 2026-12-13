@@ -9,7 +9,7 @@
 A custom **3D game engine** written in C++20 with an OpenGL renderer, an Entity-Component-System core, an in-engine ImGui editor and Lua scripting. Built by **Idesign Studio** for the DigiPen **GAM300** module.
 
 <p align="center">
-  <img src="docs/images/sample-game-menu.jpg" alt="Runes and Remedies main menu art" width="760"><br>
+  <img src="docs/images/sample-game-menu.png" alt="Runes and Remedies main menu art" width="760"><br>
   <em><b>Runes &amp; Remedies</b>, the sample game built on the engine (main-menu art from the game's UI textures).</em>
 </p>
 
