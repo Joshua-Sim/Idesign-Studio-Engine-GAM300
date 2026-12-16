@@ -124,6 +124,11 @@ namespace Framework
         void SetGroundMode(bool state);
 
         void SetMouseTargetView(int view) { m_mouseTargetView = (view <= 0) ? 0 : 1; }
+
+        // Render resolution override. The editor sets this to the Main Viewport panel's pixel size so the views are
+        // rendered at the size they are shown, not at the size of the whole window. Pass w <= 0 or h <= 0 to go back
+        // to following the window size (game-only view).
+        void SetRenderSizeOverride(int w, int h) { m_renderOverrideW = w; m_renderOverrideH = h; }
         int  GetMouseTargetView() const;
         void CaptureMouse(bool on);
 
@@ -339,6 +344,8 @@ namespace Framework
 
         // Add these variables
         bool m_resizePending = false;
+        int m_renderOverrideW = 0;   // 0 = follow the window
+        int m_renderOverrideH = 0;
         int m_newWidth = 0;
         int m_newHeight = 0;
 

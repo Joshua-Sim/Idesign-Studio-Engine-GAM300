@@ -660,8 +660,8 @@ namespace Framework {
         {
             m_resizePending = false;
 
-            // Only resize if dimensions are valid
-            if (m_newWidth > 0 && m_newHeight > 0)
+            // Only resize if dimensions are valid (and no editor panel size is driving the render resolution)
+            if (m_newWidth > 0 && m_newHeight > 0 && !(m_renderOverrideW > 0 && m_renderOverrideH > 0))
             {
                 // Updates internal size variables
                 m_fbW = m_newWidth;
@@ -718,13 +718,20 @@ namespace Framework {
         // Check window resize...
         int w, h;
         glfwGetFramebufferSize(window, &w, &h);
-        if (w == 0 || h == 0) return;
+        if (w == 0 || h == 0) return;   // window minimised
 
-        if (w != m_fbW || h != m_fbH) {
-            m_fbW = w; m_fbH = h;
+        // Render at the editor panel's size when one has been set, otherwise at the window's size
+        int renderW = w, renderH = h;
+        if (m_renderOverrideW > 0 && m_renderOverrideH > 0) { renderW = m_renderOverrideW; renderH = m_renderOverrideH; }
+
+        if (renderW != m_fbW || renderH != m_fbH) {
+            m_fbW = renderW; m_fbH = renderH;
             OnResize(m_fbW, m_fbH);
             if (m_imguiManager) m_imguiManager->ResizeViewFBOs(m_fbW, m_fbH);
         }
+
+        // From here on w/h are the RENDER size (they are passed to RenderView below)
+        w = m_fbW; h = m_fbH;
 
         // ====================================================================
            // BUILD GLOBAL SHADOW CASTERS LIST FIRST

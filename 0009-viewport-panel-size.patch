@@ -1,0 +1,115 @@
+diff --git a/Idesign Engine/Idesign Engine/src/Graphics.cpp b/Idesign Engine/Idesign Engine/src/Graphics.cpp
+index 1f87cc0..29d528e 100644
+--- a/Idesign Engine/Idesign Engine/src/Graphics.cpp	
++++ b/Idesign Engine/Idesign Engine/src/Graphics.cpp	
+@@ -660,8 +660,8 @@ namespace Framework {
+         {
+             m_resizePending = false;
+ 
+-            // Only resize if dimensions are valid
+-            if (m_newWidth > 0 && m_newHeight > 0)
++            // Only resize if dimensions are valid (and no editor panel size is driving the render resolution)
++            if (m_newWidth > 0 && m_newHeight > 0 && !(m_renderOverrideW > 0 && m_renderOverrideH > 0))
+             {
+                 // Updates internal size variables
+                 m_fbW = m_newWidth;
+@@ -718,14 +718,21 @@ namespace Framework {
+         // Check window resize...
+         int w, h;
+         glfwGetFramebufferSize(window, &w, &h);
+-        if (w == 0 || h == 0) return;
++        if (w == 0 || h == 0) return;   // window minimised
+ 
+-        if (w != m_fbW || h != m_fbH) {
+-            m_fbW = w; m_fbH = h;
++        // Render at the editor panel's size when one has been set, otherwise at the window's size
++        int renderW = w, renderH = h;
++        if (m_renderOverrideW > 0 && m_renderOverrideH > 0) { renderW = m_renderOverrideW; renderH = m_renderOverrideH; }
++
++        if (renderW != m_fbW || renderH != m_fbH) {
++            m_fbW = renderW; m_fbH = renderH;
+             OnResize(m_fbW, m_fbH);
+             if (m_imguiManager) m_imguiManager->ResizeViewFBOs(m_fbW, m_fbH);
+         }
+ 
++        // From here on w/h are the RENDER size (they are passed to RenderView below)
++        w = m_fbW; h = m_fbH;
++
+         // ====================================================================
+            // BUILD GLOBAL SHADOW CASTERS LIST FIRST
+            // ====================================================================
+diff --git a/Idesign Engine/Idesign Engine/src/Graphics.h b/Idesign Engine/Idesign Engine/src/Graphics.h
+index d80ccce..28ec042 100644
+--- a/Idesign Engine/Idesign Engine/src/Graphics.h	
++++ b/Idesign Engine/Idesign Engine/src/Graphics.h	
+@@ -124,6 +124,11 @@ namespace Framework
+         void SetGroundMode(bool state);
+ 
+         void SetMouseTargetView(int view) { m_mouseTargetView = (view <= 0) ? 0 : 1; }
++
++        // Render resolution override. The editor sets this to the Main Viewport panel's pixel size so the views are
++        // rendered at the size they are shown, not at the size of the whole window. Pass w <= 0 or h <= 0 to go back
++        // to following the window size (game-only view).
++        void SetRenderSizeOverride(int w, int h) { m_renderOverrideW = w; m_renderOverrideH = h; }
+         int  GetMouseTargetView() const;
+         void CaptureMouse(bool on);
+ 
+@@ -339,6 +344,8 @@ namespace Framework
+ 
+         // Add these variables
+         bool m_resizePending = false;
++        int m_renderOverrideW = 0;   // 0 = follow the window
++        int m_renderOverrideH = 0;
+         int m_newWidth = 0;
+         int m_newHeight = 0;
+ 
+diff --git a/Idesign Engine/Idesign Engine/src/ImguiManager.cpp b/Idesign Engine/Idesign Engine/src/ImguiManager.cpp
+index ff9a5a6..5b8f2ce 100644
+--- a/Idesign Engine/Idesign Engine/src/ImguiManager.cpp	
++++ b/Idesign Engine/Idesign Engine/src/ImguiManager.cpp	
+@@ -767,6 +767,25 @@ namespace Framework {
+         ImGui::DockBuilderFinish(dockspaceId);
+     }
+ 
++    // Renders the viewports at the Main Viewport panel's size instead of the whole window's size: no wasted pixels,
++    // no scaling blur, and the camera aspect matches what you see. Resizing the HDR / bloom / pick buffers is
++    // expensive, so the new size is only applied once the panel has stopped changing (e.g. after a splitter drag).
++    static void SyncRenderSizeToPanel(Framework::Graphics* gfx, const ImVec2& avail, int currentW, int currentH)
++    {
++        static int s_lastW = 0, s_lastH = 0, s_stableFrames = 0;
++
++        const ImVec2 scale = ImGui::GetIO().DisplayFramebufferScale;   // > 1 on high-DPI displays
++        const int pw = static_cast<int>(avail.x * scale.x);
++        const int ph = static_cast<int>(avail.y * scale.y);
++        if (!gfx || pw < 64 || ph < 64 || pw > 8192 || ph > 8192) return;   // collapsed, tiny or absurd
++
++        if (pw == s_lastW && ph == s_lastH) { if (s_stableFrames < 100000) ++s_stableFrames; }
++        else { s_lastW = pw; s_lastH = ph; s_stableFrames = 0; }
++
++        if (s_stableFrames >= 6 && (pw != currentW || ph != currentH))
++            gfx->SetRenderSizeOverride(pw, ph);
++    }
++
+     void ImguiManager::SetGraphicsSystem(Framework::Graphics* graphicsSystem)
+     {
+         m_graphicsSystem = graphicsSystem;
+@@ -871,6 +890,8 @@ namespace Framework {
+         if (backspaceIsPressed && !backspaceWasPressed)
+         {
+             m_showEditor = !m_showEditor;
++            // Game-only view fills the window, so stop sizing the render to the (now hidden) viewport panel
++            if (!m_showEditor && gfxSystem) gfxSystem->SetRenderSizeOverride(0, 0);
+             if (m_showEditor) 
+             {
+                 std::cout << "[ImGui] Editor enabled" << std::endl;
+@@ -2907,6 +2928,10 @@ namespace Framework {
+ 
+                 // Get the available size in the ImGui window
+                 ImVec2 viewportSize = ImGui::GetContentRegionAvail();
++
++                // Render at this panel's size (applied once the size settles)
++                SyncRenderSizeToPanel(m_graphicsSystem, viewportSize, m_fboW, m_fboH);
++
+                 float aspectRatio = (m_fboH > 0) ? (float)m_fboW / (float)m_fboH : 16.0f / 9.0f;
+                 float newWidth = viewportSize.x;
+                 float newHeight = newWidth / aspectRatio;

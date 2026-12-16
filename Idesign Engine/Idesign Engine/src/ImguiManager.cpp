@@ -767,6 +767,25 @@ namespace Framework {
         ImGui::DockBuilderFinish(dockspaceId);
     }
 
+    // Renders the viewports at the Main Viewport panel's size instead of the whole window's size: no wasted pixels,
+    // no scaling blur, and the camera aspect matches what you see. Resizing the HDR / bloom / pick buffers is
+    // expensive, so the new size is only applied once the panel has stopped changing (e.g. after a splitter drag).
+    static void SyncRenderSizeToPanel(Framework::Graphics* gfx, const ImVec2& avail, int currentW, int currentH)
+    {
+        static int s_lastW = 0, s_lastH = 0, s_stableFrames = 0;
+
+        const ImVec2 scale = ImGui::GetIO().DisplayFramebufferScale;   // > 1 on high-DPI displays
+        const int pw = static_cast<int>(avail.x * scale.x);
+        const int ph = static_cast<int>(avail.y * scale.y);
+        if (!gfx || pw < 64 || ph < 64 || pw > 8192 || ph > 8192) return;   // collapsed, tiny or absurd
+
+        if (pw == s_lastW && ph == s_lastH) { if (s_stableFrames < 100000) ++s_stableFrames; }
+        else { s_lastW = pw; s_lastH = ph; s_stableFrames = 0; }
+
+        if (s_stableFrames >= 6 && (pw != currentW || ph != currentH))
+            gfx->SetRenderSizeOverride(pw, ph);
+    }
+
     void ImguiManager::SetGraphicsSystem(Framework::Graphics* graphicsSystem)
     {
         m_graphicsSystem = graphicsSystem;
@@ -871,6 +890,8 @@ namespace Framework {
         if (backspaceIsPressed && !backspaceWasPressed)
         {
             m_showEditor = !m_showEditor;
+            // Game-only view fills the window, so stop sizing the render to the (now hidden) viewport panel
+            if (!m_showEditor && gfxSystem) gfxSystem->SetRenderSizeOverride(0, 0);
             if (m_showEditor) 
             {
                 std::cout << "[ImGui] Editor enabled" << std::endl;
@@ -2907,6 +2928,10 @@ namespace Framework {
 
                 // Get the available size in the ImGui window
                 ImVec2 viewportSize = ImGui::GetContentRegionAvail();
+
+                // Render at this panel's size (applied once the size settles)
+                SyncRenderSizeToPanel(m_graphicsSystem, viewportSize, m_fboW, m_fboH);
+
                 float aspectRatio = (m_fboH > 0) ? (float)m_fboW / (float)m_fboH : 16.0f / 9.0f;
                 float newWidth = viewportSize.x;
                 float newHeight = newWidth / aspectRatio;
