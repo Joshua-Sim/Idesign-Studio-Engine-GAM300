@@ -1091,6 +1091,10 @@ namespace Framework {
     {
         bool nKeyPressed = false;
 
+        // True while an ImGui text box has keyboard focus. Hotkeys below read the keyboard directly with glfwGetKey,
+        // so without this, typing N, M, O, P, X, Y (or I) into a name or filter box also triggered them.
+        const bool uiTyping = ImGui::GetIO().WantTextInput;
+
         if (!engineState.Is(EngineMode::Play) && !engineState.Is(EngineMode::Editor))
             return;
         // 1. Determine which mode we are in
@@ -1228,7 +1232,7 @@ namespace Framework {
         // ------------------------------------------------------------
         {
             static bool wasIPressed = false;
-            bool isIPressed = (glfwGetKey(window, GLFW_KEY_I) == GLFW_PRESS);
+            bool isIPressed = !uiTyping && (glfwGetKey(window, GLFW_KEY_I) == GLFW_PRESS);
             auto& inv = Framework::Inventory::Instance();
 
             if (isIPressed && !wasIPressed/* && inv.GetBackpackLevel() != 0*/)
@@ -1276,7 +1280,7 @@ namespace Framework {
         // LOGIC 2: SKYBOX CHANGE TO MORNING
         // ============================================================
 
-        if (glfwGetKey(window, GLFW_KEY_N) == GLFW_PRESS)
+        if (!uiTyping && glfwGetKey(window, GLFW_KEY_N) == GLFW_PRESS)
         {
             if (!nKeyPressed)
             {
@@ -1291,7 +1295,7 @@ namespace Framework {
             nKeyPressed = false;
         }
 
-        if (glfwGetKey(window, GLFW_KEY_M) == GLFW_PRESS) // 'M' for Morning
+        if (!uiTyping && glfwGetKey(window, GLFW_KEY_M) == GLFW_PRESS) // 'M' for Morning
         {
             if (!nKeyPressed)
             {
@@ -1311,7 +1315,7 @@ namespace Framework {
         static bool wasXPressed = false;
 
         // 2. Get the current state
-        bool isXPressed = (glfwGetKey(window, GLFW_KEY_X) == GLFW_PRESS);
+        bool isXPressed = !uiTyping && (glfwGetKey(window, GLFW_KEY_X) == GLFW_PRESS);
 
         // 3. Check: Is it pressed NOW, but wasn't pressed BEFORE?
         if (isXPressed && !wasXPressed && !isEditorMode)
@@ -1321,10 +1325,10 @@ namespace Framework {
 
         // 4. Update the "was" variable for the next frame
         wasXPressed = isXPressed;
-        if (glfwGetKey(window, GLFW_KEY_O) == GLFW_PRESS) hdrExposure += 1.0f * dt;
-        if (glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS) if (hdrExposure > 0.0f) hdrExposure -= 1.0f * dt;
+        if (!uiTyping && glfwGetKey(window, GLFW_KEY_O) == GLFW_PRESS) hdrExposure += 1.0f * dt;
+        if (!uiTyping && glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS) if (hdrExposure > 0.0f) hdrExposure -= 1.0f * dt;
 
-        if (glfwGetKey(window, GLFW_KEY_Y) == GLFW_PRESS) engineState.PrintStack();
+        if (!uiTyping && glfwGetKey(window, GLFW_KEY_Y) == GLFW_PRESS) engineState.PrintStack();
     }
 
     void Graphics::MoveCameraFromLua(const std::string& dir, float dt, bool gm)

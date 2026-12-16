@@ -100,9 +100,13 @@ namespace Framework {
         // CoreEngine polls once per frame (before the logic steps) and calls EndStep() after each step,
         // so a key press can no longer be swallowed by a poll that happened elsewhere in the frame.
 
+        // While an ImGui text box has keyboard focus, TAB and ESC belong to the text box (ESC cancels the edit,
+        // TAB must not steal input focus away from it). In game mode ImGui gets no keyboard, so this is false there.
+        const bool uiTyping = ImGui::GetIO().WantTextInput;
+
         // 2. Handle State Toggles
         // TAB: Toggle Editor vs Game Mode
-        if (IsKeyPressed(GLFW_KEY_TAB)) {
+        if (IsKeyPressed(GLFW_KEY_TAB) && !uiTyping) {
             if (!tabPressed) {
                 tabPressed = true;
                 isUIFocused = !isUIFocused;
@@ -114,7 +118,7 @@ namespace Framework {
         }
 
         // ESC: Toggle pause/resume
-        if (IsKeyPressed(GLFW_KEY_ESCAPE))
+        if (IsKeyPressed(GLFW_KEY_ESCAPE) && !uiTyping)
         {
             g_AudioSystem->PlayAudio("event:/ButtonClick");
             if (GameSystem::bookOpen) { 

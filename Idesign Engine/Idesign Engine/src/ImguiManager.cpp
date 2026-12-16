@@ -866,7 +866,7 @@ namespace Framework {
 
         // Toggle editor visibility with Backspace key
         static bool backspaceWasPressed = false;
-        bool backspaceIsPressed = InputHandler::GetInstance()->IsKeyHeld(GLFW_KEY_EQUAL);
+        bool backspaceIsPressed = InputHandler::GetInstance()->IsKeyHeld(GLFW_KEY_EQUAL) && !ImGui::GetIO().WantTextInput; // typing '=' in a text box must not toggle the editor
         auto gfxSystem = ecsInterface.GetSystem<Framework::Graphics>();
         if (backspaceIsPressed && !backspaceWasPressed)
         {
